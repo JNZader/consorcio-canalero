@@ -68,7 +68,7 @@ geoalchemy2>=0.17.0
 # numpy 2.5, rasterio 1.5 and pyproj 3.8 require Python >=3.12. CI and the
 # backend image are 3.14; the lock is resolved at that version.
 geojson>=3.2.0
-geopandas>=1.0.0
+geopandas>=1.2.0
 shapely>=2.0.0
 rasterstats>=0.20.0
 numpy>=2.5.0
