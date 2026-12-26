@@ -40,6 +40,8 @@ from app.domains.geo.gee_service_support import (
     build_landsat_collection,
     build_landsat_payload,
     build_landsat_scenes_payload,
+    build_nisar_sme2_collection,
+    build_nisar_sme2_payload,
     build_sentinel1_collection,
     build_sentinel1_payload,
     build_sentinel2_collection,
@@ -471,6 +473,9 @@ class ImageExplorer:
     def _sentinel1_collection(self, start_date: date, end_date: date):
         return build_sentinel1_collection(ee, self.zona, start_date, end_date)
 
+    def _nisar_sme2_collection(self, start_date: date, end_date: date):
+        return build_nisar_sme2_collection(ee, self.zona, start_date, end_date)
+
     def _landsat_collection(self, sensor: str, start_date: date, end_date: date, max_cloud: int):
         return build_landsat_collection(ee, self.zona, sensor, start_date, end_date, max_cloud)
 
@@ -498,6 +503,19 @@ class ImageExplorer:
         visualization: str = "vv",
     ) -> Dict[str, Any]:
         return build_sentinel1_payload(
+            self,
+            target_date=target_date,
+            days_buffer=days_buffer,
+            visualization=visualization,
+        )
+
+    def get_nisar_sme2_image(
+        self,
+        target_date: date,
+        days_buffer: int = 12,
+        visualization: str = "soil_moisture",
+    ) -> Dict[str, Any]:
+        return build_nisar_sme2_payload(
             self,
             target_date=target_date,
             days_buffer=days_buffer,
@@ -545,6 +563,8 @@ class ImageExplorer:
             )
         if sensor == "sentinel1":
             return self.get_sentinel1_image(target_date, days_buffer, visualization)
+        if sensor in {"nisar", "nisar_sme2"}:
+            return self.get_nisar_sme2_image(target_date, days_buffer, visualization)
         if sensor in {"landsat9", "landsat8", "landsat7", "landsat5"}:
             return self.get_landsat_image(
                 sensor, target_date, days_buffer, max_cloud, visualization, mode=mode

@@ -63,4 +63,21 @@ describe('mapImageApi GEE boundary', () => {
     expect(options).toEqual({ timeout: 300_000, signal: controller.signal });
     expect(options).not.toHaveProperty('skipAuth');
   });
+
+  it('regenerates NISAR SME2 without a cloud parameter', async () => {
+    await mapImageApi.regenerateTile({
+      sensor: 'NISAR SME2',
+      target_date: '2026-06-05',
+      visualization: 'soil_moisture',
+      max_cloud: null,
+      days_buffer: 12,
+      mode: 'scene',
+    });
+
+    const [endpoint] = apiFetchMock.mock.calls[0];
+    expect(endpoint).toBe(
+      '/geo/gee/images/nisar?target_date=2026-06-05&days_buffer=12&visualization=soil_moisture&mode=scene'
+    );
+    expect(endpoint).not.toContain('max_cloud');
+  });
 });

@@ -54,7 +54,7 @@ class BrandingResponse(BaseModel):
 class ImagenMapaParams(BaseModel):
     """Parameters to regenerate a satellite image tile from GEE."""
 
-    sensor: str = Field(..., description="Sentinel-1/2 or Landsat 5/7/8")
+    sensor: str = Field(..., description="Sentinel-1/2, NISAR SME2 or Landsat 5/7/8/9")
     target_date: str = Field(..., description="YYYY-MM-DD")
     visualization: str = Field(..., description="rgb, ndvi, ndwi, vv, etc.")
     max_cloud: Optional[int] = Field(

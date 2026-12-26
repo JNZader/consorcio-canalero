@@ -39,6 +39,26 @@ export interface RasterLegendInfo {
   ranges?: RangeEntry[];
 }
 
+/** Dry-to-wet ramp for NISAR SME2 volumetric soil moisture (0.0–0.5 m³/m³). */
+export const NISAR_SME2_LEGEND: RasterLegendInfo = {
+  colorStops: [
+    mapColorTokens.h6d4c41,
+    mapColorTokens.hfddbc7,
+    mapColorTokens.hffffd4,
+    mapColorTokens.h6baed6,
+    mapColorTokens.h08306b,
+  ],
+  min: 0,
+  max: 0.5,
+  unit: 'm³/m³',
+  label: 'Humedad del suelo NISAR (Provisional / Experimental)',
+  ranges: [
+    { label: 'Seco', min: 0, max: 0.15, color: mapColorTokens.h6d4c41 },
+    { label: 'Intermedio', min: 0.15, max: 0.3, color: mapColorTokens.hffffd4 },
+    { label: 'Húmedo', min: 0.3, max: 0.5, color: mapColorTokens.h08306b },
+  ],
+};
+
 export const LAYER_LEGEND_CONFIG: Record<string, RasterLegendInfo> = {
   terrain_class: {
     colorStops: [

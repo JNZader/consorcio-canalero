@@ -50,6 +50,7 @@ from app.domains.geo.router_gee_support import (
     get_historic_flood_tiles_impl,
     get_historic_floods_impl,
     get_image_scenes_impl,
+    get_nisar_sme2_image_impl,
     get_sentinel1_image_impl,
     get_sentinel2_image_impl,
     get_sentinel2_annual_impl,
@@ -290,6 +291,7 @@ get_sentinel2_monthly = _retired_time_layer(_gee_async(get_sentinel2_monthly_imp
 get_jrc_occurrence = _retired_time_layer(_gee_async(get_jrc_occurrence_impl))
 get_jrc_year = _retired_time_layer(_gee_async(get_jrc_year_impl))
 get_sentinel1_image = _gee_async(get_sentinel1_image_impl)
+get_nisar_sme2_image = _gee_async(get_nisar_sme2_image_impl)
 get_satellite_image = _gee_async(get_satellite_image_impl)
 get_image_scenes = _gee_async(get_image_scenes_impl)
 compare_flood_dates = _gee_async(compare_flood_dates_impl)
@@ -320,6 +322,7 @@ gee_router.get("/images/sentinel2/annual")(get_sentinel2_annual)
 gee_router.get("/images/sentinel2/monthly")(get_sentinel2_monthly)
 gee_router.get("/images/sentinel2")(get_sentinel2_image)
 gee_router.get("/images/sentinel1")(get_sentinel1_image)
+gee_router.get("/images/nisar")(get_nisar_sme2_image)
 gee_router.get("/images/compare")(compare_flood_dates)
 gee_router.get("/images/scenes/{sensor}")(get_image_scenes)
 gee_router.get("/images/{sensor}")(get_satellite_image)

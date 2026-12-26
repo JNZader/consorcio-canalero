@@ -340,6 +340,7 @@ export function assertValid<T>(
 const VALID_SENSORS = [
   'Sentinel-1',
   'Sentinel-2',
+  'NISAR SME2',
   'Landsat 9',
   'Landsat 8',
   'Landsat 7',

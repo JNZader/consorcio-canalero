@@ -52,6 +52,7 @@ _OPTICAL_VISUALIZATIONS = frozenset(
 )
 _SENSOR_RULES: dict[str, tuple[str, date, frozenset[str]]] = {
     "Sentinel-1": ("sentinel1", date(2014, 10, 3), frozenset({"vv", "vv_flood"})),
+    "NISAR SME2": ("nisar", date(2025, 11, 3), frozenset({"soil_moisture"})),
     "Sentinel-2": ("sentinel2", date(2015, 6, 23), _OPTICAL_VISUALIZATIONS),
     "Landsat 9": ("landsat9", date(2021, 9, 27), _OPTICAL_VISUALIZATIONS),
     "Landsat 8": ("landsat8", date(2013, 4, 11), _OPTICAL_VISUALIZATIONS),
@@ -82,7 +83,15 @@ class PublicCurrentMapImage(BaseModel):
 
     tile_url: str
     target_date: str
-    sensor: Literal["Sentinel-1", "Sentinel-2", "Landsat 9", "Landsat 8", "Landsat 7", "Landsat 5"]
+    sensor: Literal[
+        "Sentinel-1",
+        "Sentinel-2",
+        "NISAR SME2",
+        "Landsat 9",
+        "Landsat 8",
+        "Landsat 7",
+        "Landsat 5",
+    ]
     visualization: str
     visualization_description: str
     images_count: int
@@ -230,7 +239,7 @@ def _validated_current_image(raw: object) -> tuple[ImagenMapaParams, str, date, 
         return None
 
     mode = params.mode or "scene"
-    if params.sensor == "Sentinel-1" and mode != "scene":
+    if params.sensor in {"Sentinel-1", "NISAR SME2"} and mode != "scene":
         return None
     return params, sensor_endpoint, target_date, mode
 
@@ -269,7 +278,7 @@ def _project_current_image(
         days_buffer=params.days_buffer,
         max_cloud=(
             None
-            if params.sensor == "Sentinel-1"
+            if params.sensor in {"Sentinel-1", "NISAR SME2"}
             else (params.max_cloud if params.max_cloud is not None else 80)
         ),
         mode=mode,

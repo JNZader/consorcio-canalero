@@ -148,3 +148,29 @@ class TestSentinel2Thumbnail:
 
         arr = np.asarray(Image.open(io.BytesIO(png)))
         assert float(arr.std()) > 1.0, "S2 thumbnail is flat/black"
+
+
+class TestNisarSme2LiveContract:
+    def test_sme2_collection_exposes_soil_moisture_band(self):
+        """Live GEE contract: NASA/NISAR/L3_SME2 must load and expose soilMoisture."""
+        import ee
+        from app.domains.geo.gee_service import _ensure_initialized
+        from app.domains.geo.gee_service_imagery_support import (
+            NISAR_SME2_BAND,
+            NISAR_SME2_COLLECTION,
+        )
+
+        _ensure_initialized()
+        region = ee.Geometry.Polygon(_REGION["coordinates"])
+        col = (
+            ee.ImageCollection(NISAR_SME2_COLLECTION)
+            .filterBounds(region)
+            .filterDate("2025-11-03", "2026-12-27")
+        )
+        count = col.size().getInfo()
+        assert count > 0, "NISAR SME2 collection returned no scenes over the consorcio"
+        img = col.first()
+        bands = img.bandNames().getInfo()
+        assert NISAR_SME2_BAND in bands
+        status = img.get("status").getInfo()
+        assert status == "provisional"

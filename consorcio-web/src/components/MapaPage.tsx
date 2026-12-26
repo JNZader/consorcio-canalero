@@ -21,6 +21,7 @@ import mapStyles from '../styles/components/map/classNames';
 import { MapaContenido } from './MapaInteractivo';
 import { MapViewPanes, notifyMapPaneShown, shouldArmThreeD } from './map2d/MapViewPanes';
 import { MapPageViewProvider } from './map2d/mapPageViewContext';
+import { isNisarSme2Sensor, NisarSme2Legend } from './map2d/NisarSme2Legend';
 import { resolveTerrainAvailability, terrainAvailabilityHint } from './map2d/terrainAvailability';
 import { IconAlertTriangle, IconPhoto, IconSatellite } from './ui/icons';
 
@@ -154,6 +155,11 @@ export function MapaContent({ initialView }: MapaPageProps = {}) {
                     <Text size="xs" c="dimmed">
                       {selectedImage.target_date} - {selectedImage.visualization_description}
                     </Text>
+                    {isNisarSme2Sensor(selectedImage.sensor) && (
+                      <Badge size="sm" color="alerta" variant="light">
+                        Provisional / Experimental
+                      </Badge>
+                    )}
                   </Group>
                 ) : (
                   <Group gap={6} wrap="nowrap">
@@ -189,6 +195,12 @@ export function MapaContent({ initialView }: MapaPageProps = {}) {
               </Button>
             </Group>
           </Paper>
+
+          {selectedImage && isNisarSme2Sensor(selectedImage.sensor) && (
+            <Paper shadow="sm" p="xs" mb="xs" radius="md">
+              <NisarSme2Legend />
+            </Paper>
+          )}
 
           {/* Mapa 2D o Terreno 3D */}
           <Paper

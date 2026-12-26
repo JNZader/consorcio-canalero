@@ -173,6 +173,8 @@ def collection_dates(collection, distinct_collection_dates_fn) -> list[str]:
 def build_sentinel2_collection(
     ee_module, zona, start_date: date, end_date: date, max_cloud: int, *, use_toa: bool
 ):
+    # Harmonized S2 collections include the active constellation (S2A/S2B/S2C).
+    # Do not filter SPACECRAFT_NAME — that would exclude Sentinel-2C scenes.
     collection_name = "COPERNICUS/S2_HARMONIZED" if use_toa else "COPERNICUS/S2_SR_HARMONIZED"
     collection = (
         ee_module.ImageCollection(collection_name)
@@ -184,12 +186,46 @@ def build_sentinel2_collection(
 
 
 def build_sentinel1_collection(ee_module, zona, start_date: date, end_date: date):
+    # COPERNICUS/S1_GRD is constellation-wide: S1A/S1B/S1C/S1D share this
+    # collection. Do not add SPACECRAFT_NAME / platform filters — that would
+    # drop later platforms (S1C, S1D) as they enter the archive.
     return (
         ee_module.ImageCollection("COPERNICUS/S1_GRD")
         .filterBounds(zona)
         .filterDate(start_date.isoformat(), end_date.isoformat())
         .filter(ee_module.Filter.eq("instrumentMode", "IW"))
         .filter(ee_module.Filter.listContains("transmitterReceiverPolarisation", "VV"))
+    )
+
+
+# NISAR L3 SME2 — Provisional V1, 200 m, ~2 acquisitions / 12-day cycle.
+NISAR_SME2_COLLECTION = "NASA/NISAR/L3_SME2"
+NISAR_SME2_BAND = "soilMoisture"
+NISAR_SME2_DEFAULT_DAYS_BUFFER = 12
+NISAR_SME2_SENSOR_LABEL = "NISAR SME2"
+NISAR_SME2_VIS: Dict[str, Any] = {
+    "bands": [NISAR_SME2_BAND],
+    "min": 0.0,
+    "max": 0.5,
+    # Dry (brown) → wet (deep blue). Matches the operator legend.
+    "palette": ["6d4c41", "fddbc7", "ffffd4", "6baed6", "08306b"],
+}
+NISAR_SME2_DESCRIPTION = "Humedad volumétrica del suelo 0–5 cm (Provisional / Experimental, 200 m)"
+NISAR_SME2_NOTES = (
+    "Provisional / Experimental: NASA NISAR L3 SME2 V1 a 200 m. "
+    "El producto aún no está plenamente calibrado. "
+    "Revisita aproximada: 2 adquisiciones cada 12 días."
+)
+NISAR_SME2_EMPTY_SUGGESTION = (
+    "NISAR revisita ~2 veces cada 12 días. Probá otra fecha o ampliá days_buffer."
+)
+
+
+def build_nisar_sme2_collection(ee_module, zona, start_date: date, end_date: date):
+    return (
+        ee_module.ImageCollection(NISAR_SME2_COLLECTION)
+        .filterBounds(zona)
+        .filterDate(start_date.isoformat(), end_date.isoformat())
     )
 
 
@@ -770,6 +806,50 @@ def build_sentinel1_payload(
     }
 
 
+def build_nisar_sme2_payload(
+    explorer,
+    *,
+    target_date: date,
+    days_buffer: int,
+    visualization: str,
+) -> Dict[str, Any]:
+    start_date = target_date - timedelta(days=days_buffer)
+    # GEE filterDate is END-EXCLUSIVE: add one day so the edge of the
+    # +days_buffer window is actually included.
+    end_date = target_date + timedelta(days=days_buffer + 1)
+    collection = explorer._nisar_sme2_collection(start_date, end_date)
+
+    count = collection.size().getInfo()
+    if count == 0:
+        return {
+            "error": "No se encontraron adquisiciones NISAR SME2 para la fecha seleccionada",
+            "target_date": target_date.isoformat(),
+            "days_buffer": days_buffer,
+            "sugerencia": NISAR_SME2_EMPTY_SUGGESTION,
+        }
+
+    dates_list = explorer._collection_dates(collection)
+    mosaic = collection.select(NISAR_SME2_BAND).mosaic().clip(explorer.zona)
+    vis_params = dict(NISAR_SME2_VIS)
+    map_id = mosaic.getMapId(vis_params)
+    return {
+        "tile_url": map_id["tile_fetcher"].url_format,
+        "target_date": target_date.isoformat(),
+        "dates_available": dates_list,
+        "images_count": count,
+        "visualization": "soil_moisture",
+        "visualization_description": NISAR_SME2_DESCRIPTION,
+        "sensor": NISAR_SME2_SENSOR_LABEL,
+        "collection": NISAR_SME2_COLLECTION,
+        "days_buffer": days_buffer,
+        "max_cloud": None,
+        "notes": NISAR_SME2_NOTES,
+        "composition_mode": "scene",
+        "resolution_m": 200,
+        "product_status": "provisional",
+    }
+
+
 def build_available_dates_payload(
     explorer, *, year: int, month: int, sensor: str, max_cloud: int
 ) -> Dict[str, Any]:
@@ -788,6 +868,9 @@ def build_available_dates_payload(
         )
     elif normalized_sensor == "sentinel1":
         collection = explorer._sentinel1_collection(start_date, end_date_exclusive)
+    elif normalized_sensor in {"nisar", "nisar_sme2"}:
+        collection = explorer._nisar_sme2_collection(start_date, end_date_exclusive)
+        normalized_sensor = "nisar"
     elif normalized_sensor in LANDSAT_SENSORS:
         collection = explorer._landsat_collection(
             normalized_sensor, start_date, end_date_exclusive, max_cloud

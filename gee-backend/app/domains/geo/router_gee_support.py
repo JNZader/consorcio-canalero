@@ -546,6 +546,23 @@ async def get_sentinel1_image_impl(
     )
 
 
+async def get_nisar_sme2_image_impl(
+    *,
+    target_date: date,
+    days_buffer: int = 12,
+    visualization: str = "soil_moisture",
+    ensure_gee,
+):
+    return await get_satellite_image_impl(
+        sensor="nisar",
+        target_date=target_date,
+        days_buffer=days_buffer,
+        max_cloud=100,
+        visualization=visualization,
+        ensure_gee=ensure_gee,
+    )
+
+
 async def get_satellite_image_impl(
     *,
     sensor: str,

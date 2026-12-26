@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   buildVisualizationOptions,
   createSelectedImageFromResult,
+  explorerDaysBuffer,
   explorerSceneVisualization,
+  isOpticalSensor,
   l7GapfillHelp,
   l7GapfillNeighborCount,
 } from '../../src/components/admin/images/imageExplorerUtils';
@@ -15,6 +17,16 @@ describe('imageExplorerUtils', () => {
     expect(explorerSceneVisualization('sentinel2', 'mndwi')).toBe('mndwi');
     expect(explorerSceneVisualization('sentinel1', 'rgb')).toBe('rgb');
     expect(explorerSceneVisualization('sentinel1', null)).toBe('vv_flood');
+    expect(explorerSceneVisualization('nisar', 'rgb')).toBe('soil_moisture');
+  });
+
+  it('treats NISAR as non-optical and widens the default lookback', () => {
+    expect(isOpticalSensor('nisar')).toBe(false);
+    expect(isOpticalSensor('sentinel1')).toBe(false);
+    expect(isOpticalSensor('sentinel2')).toBe(true);
+    expect(explorerDaysBuffer('nisar')).toBe('12');
+    expect(explorerDaysBuffer('sentinel2')).toBe('1');
+    expect(explorerDaysBuffer('landsat7', 'composite')).toBe('20');
   });
 
   it('builds visualization options per sensor', () => {
@@ -24,6 +36,9 @@ describe('imageExplorerUtils', () => {
     expect(buildVisualizationOptions('sentinel1', [])).toEqual([
       { value: 'vv', label: 'Radar SAR (VV)' },
       { value: 'vv_flood', label: 'Deteccion de agua (SAR)' },
+    ]);
+    expect(buildVisualizationOptions('nisar', [])).toEqual([
+      { value: 'soil_moisture', label: 'Humedad del suelo (Provisional / Experimental)' },
     ]);
   });
 
