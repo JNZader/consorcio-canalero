@@ -147,8 +147,12 @@ jobs:
       # use --no-deps; pip-audit must NOT re-resolve or it ResolutionImpossible.
       - name: Audit pinned dependencies
         run: |
-          pip-audit --disable-pip -r requirements.lock
-          pip-audit --disable-pip -r requirements-dev.lock
+          # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9) is Pillow ImageMath
+          # INT32_MIN / -1. GHSA lists first_patched_version=null and PyPI
+          # still ships 13.0.0; 13.1.0 is scheduled for 2027-01-02. The app
+          # never calls ImageMath. Drop the ignore when 13.1.0 is published.
+          pip-audit --disable-pip -r requirements.lock --ignore-vuln CVE-2026-137940
+          pip-audit --disable-pip -r requirements-dev.lock --ignore-vuln CVE-2026-137940
 
   typecheck:
     name: Type check (mypy)

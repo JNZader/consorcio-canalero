@@ -93,8 +93,10 @@ xlrd>=2.0.2
 # for denuncia-photo validation + EXIF GPS strip — declare explicitly.
 # 13.0.0 is the pip-audit fix for 12.3.0. Image.open, Image.new, and
 # fromarray on uint8 RGB/RGBA stay valid. Saving mode I as PNG does not.
-# CVE-2026-137940 (ImageMath INT32_MIN / -1) is fixed in 13.1.0, scheduled
-# 2027-01-02; PyPI still ships 13.0.0 as of 2026-12-26.
+# CVE-2026-137940 (ImageMath INT32_MIN / -1) has no published patched
+# release: GHSA-rr9w-vmjp-9cg9 first_patched_version is null and PyPI
+# still ships 13.0.0. 13.1.0 is scheduled for 2027-01-02. CI ignores
+# that CVE until then. The app never calls ImageMath.
 Pillow>=13.0.0
 
 # Async SMTP — used only when SMTP_HOST is set (see app/shared/email.py).
