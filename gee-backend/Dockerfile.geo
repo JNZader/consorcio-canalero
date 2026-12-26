@@ -3,7 +3,7 @@
 # terrain analysis (DEM pipeline) + tile service
 # ==============================================
 
-FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40
+FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.4@sha256:8e046b5a136714258d371e3b6b56a231832654ed05bf101a116d92db1effa1bf
 
 WORKDIR /app
 
@@ -95,6 +95,36 @@ RUN set -eu; \
     for package in \
         apt \
         libapt-pkg7.0; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (CVE-2026-150246): the pinned gdal ubuntu-small digest still
+# carries passwd/login.defs 1:4.17.4-2ubuntu3.1. Trivy reports both HIGH with
+# Status=fixed at 1:4.17.4-2ubuntu3.2, and the geo-worker policy rejects any
+# finding that already has a fix. --only-upgrade stays on packages the base
+# already installed. REMOVE this block when the pinned digest carries
+# passwd >= 1:4.17.4-2ubuntu3.2.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    login.defs \
+    passwd; \
+    fixed_version="1:4.17.4-2ubuntu3.2"; \
+    for package in \
+        login.defs \
+        passwd; \
     do \
         package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
         package_state="${package_record%%|*}"; \

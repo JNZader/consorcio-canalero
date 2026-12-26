@@ -18,7 +18,7 @@ cosmic-ray==8.9.0  # Pinned (Phase 4 / F4-B). 8.7 dump still emits test_outcome 
 httpx>=0.27.0  # TestClient async support
 factory-boy>=3.3.0  # Test fixtures
 faker>=22.0.0  # Fake data generation
-pypdf>=5.1.0  # PDF text extraction for the es-AR report contract tests (tests/unit/test_pdf_es_ar.py)
+pypdf>=7.2.0  # PDF text extraction for the es-AR report contract tests (tests/unit/test_pdf_es_ar.py). 7.2.0 closes CVE-2026-150312.
 
 # ===========================================
 # LINTING & FORMATTING
@@ -88,5 +88,8 @@ rio-tiler>=7.0.0
 gitpython>=3.2.1
 # rio-tiler pulls httpx2, which pulled httpcore2 2.9.1 (PYSEC-2026-3844) and
 # httpx2 2.9.1 (PYSEC-2026-3845–3849). Pin the patched floor.
-httpx2>=2.12.0
+httpx2>=2.16.2
 httpcore2>=2.13.1
+# Transitive pin: pip-audit gate. filelock 4.2.9 is CVE-2026-144333–
+# CVE-2026-144405 (and related IDs); 4.3.0 is the published fix.
+filelock>=4.3.0
