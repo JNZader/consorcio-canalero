@@ -485,13 +485,17 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
     # openssl 3.5.9-1~deb13u1, HIGH affected, sin FixedVersion (drift de
     # trixie visto al rebuildar backend por sqlalchemy 2.1.9 / PR #777 run
     # 45538550175). Multiset regenerado del reporte Trivy de ese run.
-    assert len(backend_findings) == 61
-    assert sum(finding["count"] for finding in backend_findings) == 61
+    # 61 -> 60 el 2026-12-26: Debian 13.8 + hotfixes de glibc, zstd y shadow
+    # sacan las filas con FixedVersion. El re-scan Trivy 0.70.0 deja 59 HIGH
+    # + 1 CRITICAL, todas sin fix. Salen openssl 3.5.10 y CVE-2026-86139;
+    # entran sqlite, glibc CVE-2026-146838 y dpkg, sin FixedVersion.
+    assert len(backend_findings) == 60
+    assert sum(finding["count"] for finding in backend_findings) == 60
     assert {finding["count"] for finding in backend_findings} == {1}
-    assert {finding["target"] for finding in backend_findings} == {"<image> (debian 13.7)"}
-    assert sum(finding["severity"] == "HIGH" for finding in backend_findings) == 60
+    assert {finding["target"] for finding in backend_findings} == {"<image> (debian 13.8)"}
+    assert sum(finding["severity"] == "HIGH" for finding in backend_findings) == 59
     assert sum(finding["severity"] == "CRITICAL" for finding in backend_findings) == 1
-    assert sum(finding["status"] == "affected" for finding in backend_findings) == 60
+    assert sum(finding["status"] == "affected" for finding in backend_findings) == 59
     assert sum(finding["status"] == "fix_deferred" for finding in backend_findings) == 1
     assert all(finding["fixed"] == "" for finding in backend_findings)
     assert all("layer" not in finding for finding in backend_findings)
@@ -517,6 +521,12 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
         "CVE-2026-76957",
         "CVE-2026-77214",
         "CVE-2026-93990",
+        "CVE-2026-136270",
+        "CVE-2026-124851",
+        "CVE-2026-150246",
+        "CVE-2026-107494",
+        "CVE-2026-124709",
+        "CVE-2026-86139",
     }
     assert [finding for finding in backend_findings if finding["cve"] in remediated_cves] == []
     assert [finding for finding in backend_findings if finding["pkg_id"].startswith("gzip@")] == []
@@ -527,6 +537,9 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
         "CVE-2026-119373",
         "CVE-2026-119374",
         "CVE-2026-119379",
+        "CVE-2026-119586",
+        "CVE-2026-154739",
+        "CVE-2026-154740",
     ]
     assert sqlite[0]["installed"] == "3.46.1-7+deb13u2"
     assert sqlite[0]["fixed"] == ""
@@ -538,9 +551,12 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
         finding["pkg_id"].partition("@")[0]: finding["installed"] for finding in backend_findings
     }
     assert "libexpat1" not in installed_by_package
-    assert installed_by_package["libssl3t64"] == "3.5.9-1~deb13u1"
-    assert installed_by_package["openssl"] == "3.5.9-1~deb13u1"
-    assert installed_by_package["openssl-provider-legacy"] == "3.5.9-1~deb13u1"
+    assert "openssl" not in installed_by_package
+    assert "libssl3t64" not in installed_by_package
+    assert "libzstd1" not in installed_by_package
+    assert "passwd" not in installed_by_package
+    assert installed_by_package["libc6"] == "2.41-12+deb13u6"
+    assert installed_by_package["libc-bin"] == "2.41-12+deb13u6"
     assert installed_by_package["perl-base"] == "5.40.1-6+deb13u1"
     assert installed_by_package["util-linux"] == "2.41.5-0+deb13u1"
     rows_by_cve = {
@@ -558,8 +574,10 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
         "CVE-2026-119373": ["libsqlite3-0"],
         "CVE-2026-119374": ["libsqlite3-0"],
         "CVE-2026-119379": ["libsqlite3-0"],
-        "CVE-2026-107494": sorted(OPENSSL_HOTFIX_PACKAGES),
-        "CVE-2026-124709": sorted(OPENSSL_HOTFIX_PACKAGES),
+        "CVE-2026-119586": ["libsqlite3-0"],
+        "CVE-2026-146838": ["libc-bin", "libc6"],
+        "CVE-2026-154739": ["libsqlite3-0"],
+        "CVE-2026-154740": ["libsqlite3-0"],
         "CVE-2026-16742": ["libsystemd0", "libudev1"],
         "CVE-2026-54369": ["libacl1"],
         "CVE-2026-6653": ["libxml2"],
@@ -569,11 +587,11 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
         "CVE-2026-78409": util_linux,
         "CVE-2026-78410": util_linux,
         "CVE-2026-86138": ["libxml2"],
-        "CVE-2026-86139": ["libxml2"],
         "CVE-2026-86140": ["libxml2"],
         "CVE-2026-86142": ["libxml2"],
         "CVE-2026-86143": ["libxml2"],
         "CVE-2026-86144": ["libxml2"],
+        "CVE-2026-91094": ["dpkg"],
         "CVE-2026-9538": ["perl-base"],
     }
     critical = [finding for finding in backend_findings if finding["severity"] == "CRITICAL"]
@@ -588,14 +606,14 @@ def test_repository_policy_is_active_with_exact_stage2b2_observations() -> None:
     assert expat == []
     assert geo["findings"] == []
     assert backend_provenance["report_sha256"] == (
-        "sha256:0ba6983d0bceb084726d88971a7bd78ab31a848f313fac59fa58edf8aa94977a"
+        "sha256:3e9102d39b8006b9f966940dfba3f35c353c482f9bb18feb7beb9bb7ba5ff188"
     )
     assert geo_provenance["report_sha256"] == (
         "sha256:21eedc171a92b12f338aa9f714fc15fd701a0f2f35aed3997fa1bf711d09db51"
     )
-    assert backend_provenance["source_revision"] == ("c75343dd8d7d35fb309571f32b75f7d59b8cc3ca")
+    assert backend_provenance["source_revision"] == ("31bb586454f2e1ded5abd5b9637c626f43fd668d")
     assert backend_provenance["image_ref"] == (
-        "local/consorcio-backend:c75343dd8d7d35fb309571f32b75f7d59b8cc3ca"
+        "local/consorcio-backend:31bb586454f2e1ded5abd5b9637c626f43fd668d"
     )
     # geo-worker baseline is NOT refreshed by this change (distinct revision):
     assert geo_provenance["source_revision"] == ("96cf15d0f36577c2500d2708dc5c1b899035177f")
@@ -758,6 +776,80 @@ def test_geo_dockerfile_upgrades_libbrotli_past_cve_2026_111497() -> None:
     assert "libbrotli1" in gate_lines
 
 
+def test_backend_dockerfile_upgrades_glibc_past_cve_2026_136270() -> None:
+    hotfix = _hotfix_body("# Security hotfix (glibc CVE-2026-136270")
+
+    assert hotfix.count('fixed_version="2.41-12+deb13u6"') == 1
+    assert hotfix.count("dpkg-query --show --showformat=") == 1
+    assert "${db:Status-Status}|${Version}" in hotfix
+    assert 'package_state="${package_record%%|*}"' in hotfix
+    assert 'dpkg --compare-versions "$installed_version" ge "$fixed_version"' in hotfix
+    assert hotfix.index("--only-upgrade") < hotfix.index("dpkg-query --show")
+    assert hotfix.index("dpkg-query --show") < hotfix.index("dpkg --compare-versions")
+    assert hotfix.index("dpkg --compare-versions") < hotfix.index("rm -rf /var/lib/apt/lists/*")
+    install_block, version_gate = hotfix.split('fixed_version="2.41-12+deb13u6"', 1)
+    install_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in install_block.splitlines()
+    }
+    gate_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in version_gate.splitlines()
+    }
+    for package in ("libc-bin", "libc6"):
+        assert package in install_lines
+        assert package in gate_lines
+
+
+def test_backend_dockerfile_upgrades_zstd_past_cve_2026_124851() -> None:
+    hotfix = _hotfix_body("# Security hotfix (zstd CVE-2026-124851")
+
+    assert hotfix.count('fixed_version="1.5.7+dfsg-1+deb13u1"') == 1
+    assert hotfix.count("dpkg-query --show --showformat=") == 1
+    assert "${db:Status-Status}|${Version}" in hotfix
+    assert 'package_state="${package_record%%|*}"' in hotfix
+    assert 'dpkg --compare-versions "$installed_version" ge "$fixed_version"' in hotfix
+    assert hotfix.index("--only-upgrade") < hotfix.index("dpkg-query --show")
+    assert hotfix.index("dpkg-query --show") < hotfix.index("dpkg --compare-versions")
+    assert hotfix.index("dpkg --compare-versions") < hotfix.index("rm -rf /var/lib/apt/lists/*")
+    install_block, version_gate = hotfix.split('fixed_version="1.5.7+dfsg-1+deb13u1"', 1)
+    install_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in install_block.splitlines()
+    }
+    gate_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in version_gate.splitlines()
+    }
+    assert "libzstd1" in install_lines
+    assert "libzstd1" in gate_lines
+
+
+def test_backend_dockerfile_upgrades_shadow_past_cve_2026_150246() -> None:
+    hotfix = _hotfix_body("# Security hotfix (shadow CVE-2026-150246")
+
+    assert hotfix.count('fixed_version="1:4.17.5-0+deb13u1"') == 1
+    assert hotfix.count("dpkg-query --show --showformat=") == 1
+    assert "${db:Status-Status}|${Version}" in hotfix
+    assert 'package_state="${package_record%%|*}"' in hotfix
+    assert 'dpkg --compare-versions "$installed_version" ge "$fixed_version"' in hotfix
+    assert hotfix.index("--only-upgrade") < hotfix.index("dpkg-query --show")
+    assert hotfix.index("dpkg-query --show") < hotfix.index("dpkg --compare-versions")
+    assert hotfix.index("dpkg --compare-versions") < hotfix.index("rm -rf /var/lib/apt/lists/*")
+    install_block, version_gate = hotfix.split('fixed_version="1:4.17.5-0+deb13u1"', 1)
+    install_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in install_block.splitlines()
+    }
+    gate_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in version_gate.splitlines()
+    }
+    for package in ("login.defs", "passwd"):
+        assert package in install_lines
+        assert package in gate_lines
+
+
 def test_geo_dockerfile_upgrades_apt_past_cve_2026_109518() -> None:
     hotfix = _geo_hotfix_body("# Security hotfix (CVE-2026-109518")
 
@@ -783,6 +875,31 @@ def test_geo_dockerfile_upgrades_apt_past_cve_2026_109518() -> None:
         assert package in gate_lines
 
 
+def test_geo_dockerfile_upgrades_shadow_past_cve_2026_150246() -> None:
+    hotfix = _geo_hotfix_body("# Security hotfix (CVE-2026-150246")
+
+    assert hotfix.count('fixed_version="1:4.17.4-2ubuntu3.2"') == 1
+    assert hotfix.count("dpkg-query --show --showformat=") == 1
+    assert "${db:Status-Status}|${Version}" in hotfix
+    assert 'package_state="${package_record%%|*}"' in hotfix
+    assert 'dpkg --compare-versions "$installed_version" ge "$fixed_version"' in hotfix
+    assert hotfix.index("--only-upgrade") < hotfix.index("dpkg-query --show")
+    assert hotfix.index("dpkg-query --show") < hotfix.index("dpkg --compare-versions")
+    assert hotfix.index("dpkg --compare-versions") < hotfix.index("rm -rf /var/lib/apt/lists/*")
+    install_block, version_gate = hotfix.split('fixed_version="1:4.17.4-2ubuntu3.2"', 1)
+    install_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in install_block.splitlines()
+    }
+    gate_lines = {
+        line.strip().removesuffix("\\").strip().removesuffix(";")
+        for line in version_gate.splitlines()
+    }
+    for package in ("login.defs", "passwd"):
+        assert package in install_lines
+        assert package in gate_lines
+
+
 def test_backend_dockerfile_hotfix_blocks_are_ordered_before_site_packages_copy() -> None:
     dockerfile = (REPO_ROOT / "gee-backend/Dockerfile").read_text(encoding="utf-8")
     production = dockerfile.split(" AS production", 1)[1]
@@ -790,6 +907,9 @@ def test_backend_dockerfile_hotfix_blocks_are_ordered_before_site_packages_copy(
         "# Security hotfix (CVE-2026-14456",
         "# Security hotfix (CVE-2026-53615)",
         *(marker for marker, _, _ in DEBIAN_13_7_HOTFIXES),
+        "# Security hotfix (glibc CVE-2026-136270",
+        "# Security hotfix (zstd CVE-2026-124851",
+        "# Security hotfix (shadow CVE-2026-150246",
         "# COPY merges directories",
     ]
     positions = [production.index(marker) for marker in markers]
@@ -1318,9 +1438,9 @@ def test_deadline_ceilings_are_the_documented_dates() -> None:
     spec.loader.exec_module(module)
 
     assert module.DEADLINE_CEILINGS == {
-        "CRITICAL": "2026-12-12T00:00:00Z",
-        "HIGH": "2026-12-12T00:00:00Z",
-        "absolute_sunset": "2026-12-12T00:00:00Z",
+        "CRITICAL": "2027-02-06T00:00:00Z",
+        "HIGH": "2027-02-06T00:00:00Z",
+        "absolute_sunset": "2027-02-06T00:00:00Z",
     }
 
 
@@ -1328,7 +1448,7 @@ def test_deadline_ceilings_are_the_documented_dates() -> None:
     ("mutate_policy", "now", "message"),
     [
         (
-            lambda policy: policy["deadlines"].__setitem__("HIGH", "2026-12-13T00:00:00Z"),
+            lambda policy: policy["deadlines"].__setitem__("HIGH", "2027-02-07T00:00:00Z"),
             "2026-07-23T00:00:00Z",
             "ceiling",
         ),

@@ -110,6 +110,36 @@ RUN set -eu; \
     done; \
     rm -rf /var/lib/apt/lists/*
 
+# Security hotfix (CVE-2026-150246): the pinned gdal ubuntu-small digest still
+# carries passwd/login.defs 1:4.17.4-2ubuntu3.1. Trivy reports both HIGH with
+# Status=fixed at 1:4.17.4-2ubuntu3.2, and the geo-worker policy rejects any
+# finding that already has a fix. --only-upgrade stays on packages the base
+# already installed. REMOVE this block when the pinned digest carries
+# passwd >= 1:4.17.4-2ubuntu3.2.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    login.defs \
+    passwd; \
+    fixed_version="1:4.17.4-2ubuntu3.2"; \
+    for package in \
+        login.defs \
+        passwd; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 

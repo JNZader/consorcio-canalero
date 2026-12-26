@@ -326,6 +326,90 @@ RUN set -eu; \
     done; \
     rm -rf /var/lib/apt/lists/*
 
+# Security hotfix (glibc CVE-2026-136270, HIGH): trixie-security ships
+# libc6/libc-bin 2.41-12+deb13u6; the pinned slim-trixie base still carries
+# 2.41-12+deb13u5. Trivy reports Status=fixed, and the image policy refuses
+# any finding that already has a FixedVersion. --only-upgrade stays on the
+# packages the base already installed. REMOVE this block when the base
+# digest carries libc6 >= 2.41-12+deb13u6.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    libc-bin \
+    libc6; \
+    fixed_version="2.41-12+deb13u6"; \
+    for package in \
+        libc-bin \
+        libc6; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (zstd CVE-2026-124851, HIGH): trixie-security ships
+# libzstd1 1.5.7+dfsg-1+deb13u1; the pinned base still carries 1.5.7+dfsg-1.
+# Trivy reports Status=fixed. REMOVE this block when the base digest carries
+# libzstd1 >= 1.5.7+dfsg-1+deb13u1.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    libzstd1; \
+    fixed_version="1.5.7+dfsg-1+deb13u1"; \
+    for package in \
+        libzstd1; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (shadow CVE-2026-150246, HIGH): trixie-security ships
+# passwd/login.defs 1:4.17.5-0+deb13u1; the pinned base still carries
+# 1:4.17.4-2. Trivy reports Status=fixed. REMOVE this block when the base
+# digest carries passwd >= 1:4.17.5-0+deb13u1.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    login.defs \
+    passwd; \
+    fixed_version="1:4.17.5-0+deb13u1"; \
+    for package in \
+        login.defs \
+        passwd; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
 # Replace trixie's zlib1g and libexpat1 after every apt transaction. A later
 # apt install of the distro packages would put the vulnerable libraries back,
 # so they are held. The Python check loads the SONAMEs the process will use.

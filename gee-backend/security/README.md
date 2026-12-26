@@ -17,16 +17,21 @@ has an empty exception set, so any HIGH or CRITICAL Geo finding fails. CVE-2026-
 upgrades the two affected packages.
 
 The policy has no *automated* renewal mechanism — every extension is a one-line edit of a
-hard-coded constant in a reviewed commit (it has happened five times; see below). Its ceilings are:
+hard-coded constant in a reviewed commit (it has happened six times; see below). Its ceilings are:
 
-- CRITICAL: 2026-12-12T00:00:00Z
-- HIGH: 2026-12-12T00:00:00Z
-- absolute sunset: 2026-12-12T00:00:00Z
+- CRITICAL: 2027-02-06T00:00:00Z
+- HIGH: 2027-02-06T00:00:00Z
+- absolute sunset: 2027-02-06T00:00:00Z
 
 Both severity ceilings were first moved to the then-existing absolute sunset (CRITICAL on
 2026-07-30, HIGH on 2026-08-04), on 2026-08-22 all three — the absolute sunset included, for
-the first time — moved to 2026-09-18, on 2026-09-24 all three moved to 2026-10-31, and on
-2026-10-12 all three moved to 2026-12-12. The 2026-09-24 extension was paired with real
+the first time — moved to 2026-09-18, on 2026-09-24 all three moved to 2026-10-31, on
+2026-10-12 all three moved to 2026-12-12, and on 2026-12-26 all three moved to 2027-02-06.
+The 2026-12-26 extension follows a Trivy 0.70.0 rescan of the backend image on Debian 13.8:
+every remaining row still has no `FixedVersion`. Findings that already had a published fix
+were upgraded in the Dockerfiles (`libc6`/`libc-bin` 2.41-12+deb13u6, `libzstd1`
+1.5.7+dfsg-1+deb13u1, `passwd`/`login.defs` 1:4.17.5-0+deb13u1 on Debian, and
+`passwd`/`login.defs` 1:4.17.4-2ubuntu3.2 on the geo-worker). The 2026-09-24 extension was paired with real
 remediation: Debian 13.7 (2026-09-12) made `perl-base
 5.40.1-6+deb13u1`, `gzip 1.13-1+deb13u1` and `libsqlite3-0 3.46.1-7+deb13u2` available to the
 pinned base's apt, and trixie-security shipped `libpcre2-8-0 10.46-1~deb13u2`. The production

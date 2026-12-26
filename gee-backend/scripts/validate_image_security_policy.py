@@ -216,10 +216,19 @@ PLATFORM = "linux/amd64"
 # ambos HIGH affected, sin FixedVersion. Debian trixie y sid siguen
 # unfixed; Installed == Candidate en apt de la imagen. Sin remediacion
 # de paquete disponible, ambas filas entran a la deuda congelada.
+#
+# Prorroga 2026-12-12 -> 2027-02-06 (sexta del sunset absoluto). El
+# 2026-12-26 el sunset ya habia vencido. Re-scan Trivy 0.70.0 de la
+# imagen backend en Debian 13.8: las filas que siguen no traen
+# FixedVersion (util-linux, libxml2, sqlite, ncurses, glibc
+# CVE-2026-146838, dpkg, acl, systemd, perl postponed). Los hallazgos
+# con fix publicado se remedian en el Dockerfile, no se congelan:
+# glibc 2.41-12+deb13u6, libzstd1 1.5.7+dfsg-1+deb13u1 y
+# passwd/login.defs 1:4.17.5-0+deb13u1. Revisar antes del 2027-02-06.
 DEADLINE_CEILINGS = {
-    "CRITICAL": "2026-12-12T00:00:00Z",
-    "HIGH": "2026-12-12T00:00:00Z",
-    "absolute_sunset": "2026-12-12T00:00:00Z",
+    "CRITICAL": "2027-02-06T00:00:00Z",
+    "HIGH": "2027-02-06T00:00:00Z",
+    "absolute_sunset": "2027-02-06T00:00:00Z",
 }
 # 2026-11-06: the backend base is python:3.15.2-slim-trixie, the newest
 # stable CPython image. 3.14.10's ssl distrust of the eMudhra CAs
