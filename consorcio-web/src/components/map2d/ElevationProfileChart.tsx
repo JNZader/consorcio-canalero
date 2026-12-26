@@ -28,6 +28,7 @@ import {
   ReferenceArea,
   ReferenceDot,
   ReferenceLine,
+  type DotProps,
   ResponsiveContainer,
   XAxis,
   YAxis,
@@ -123,14 +124,15 @@ function downloadProfileCsv(csv: string) {
 }
 
 function triangleMarker(direction: 'up' | 'down') {
-  return function drawTriangle(props: { cx?: number; cy?: number; fill?: string }) {
+  return function drawTriangle(props: DotProps) {
     const cx = props.cx ?? 0;
     const cy = props.cy ?? 0;
     const path =
       direction === 'up'
         ? `M ${cx} ${cy - 7} L ${cx - 5.5} ${cy + 5} L ${cx + 5.5} ${cy + 5} Z`
         : `M ${cx} ${cy + 7} L ${cx - 5.5} ${cy - 5} L ${cx + 5.5} ${cy - 5} Z`;
-    return <path d={path} fill={props.fill ?? 'currentColor'} data-marker={direction} />;
+    const fill = typeof props.fill === 'string' ? props.fill : (props.fill?.color ?? 'currentColor');
+    return <path d={path} fill={fill} data-marker={direction} />;
   };
 }
 

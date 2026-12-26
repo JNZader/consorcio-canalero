@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 TRIVY_ACTION = "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25"
 TRIVY_VERSION = "v0.70.0"
 CODEQL_UPLOAD_SARIF = (
-    "uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3"
+    "uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5"
 )
 DOCKER_LOGIN_ACTION = "uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0"
 GITHUB_WORKSPACE = "$" + "{{ github.workspace }}"
@@ -72,8 +72,8 @@ def _line_range(target: str) -> tuple[str, int, int]:
     return match.group("path"), int(match.group("start")), int(match.group("end"))
 
 
-NGINX_RUNTIME_IMAGE = "nginx:1.30.7-alpine3.24@sha256:4d1d4ce08432dc7dfe4af762cb224ce6b5273ae878f41e020ea2425d02ea91a4"
-PYTHON_RUNTIME_IMAGE = "python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928"
+NGINX_RUNTIME_IMAGE = "nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3"
+PYTHON_RUNTIME_IMAGE = "python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e"
 SETUPTOOLS_RUNTIME_PIN = '"setuptools==80.10.2"'
 WHEEL_RUNTIME_PIN = '"wheel==0.46.3"'
 
@@ -432,7 +432,7 @@ def test_geo_worker_bootstraps_verified_non_root_user_tools() -> None:
     )[0]
 
     assert (
-        "FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40"
+        "FROM ghcr.io/osgeo/gdal:ubuntu-small-3.13.4@sha256:8e046b5a136714258d371e3b6b56a231832654ed05bf101a116d92db1effa1bf"
         in dockerfile
     )
     assert re.search(r"(?m)^\s+adduser\s+\\$", install)
@@ -471,6 +471,7 @@ def test_frontend_runtime_is_pinned_standalone_and_non_root() -> None:
         "apk upgrade --no-cache libcrypto3 libssl3 libexpat libuuid pcre2 tiff libx11 brotli-libs"
         in runtime
     )
+    assert "busybox busybox-binsh ssl_client" in runtime
     assert "apk --no-network del curl" in runtime
     assert "CMD curl" not in runtime
     assert "location /api/" not in runtime
@@ -1126,7 +1127,7 @@ def test_backend_runtime_manifest_owns_geopandas_and_skips_bad_fastapi_patches()
     geo_requirements = _read("gee-backend/requirements-geo.txt")
     dev_requirements = _read("gee-backend/requirements-dev.txt")
 
-    assert requirements.count("geopandas>=1.0.0") == 1
+    assert requirements.count("geopandas>=1.2.0") == 1
     assert "geopandas" not in geo_requirements.lower()
     assert "-r requirements.txt" in dev_requirements
     assert "fastapi>=0.162.0,!=0.137.0,!=0.137.1" in requirements

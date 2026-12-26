@@ -3,7 +3,7 @@
 # ==============================================
 
 # --- Build stage (with compiler toolchain) ---
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS build
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS build
 
 WORKDIR /app
 
@@ -96,7 +96,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 # libz.so.1 and libexpat.so.1, so OSMesa and CPython keep loading them.
 # zlib 1.4 changes deflateReset, raw-deflate completion, and gzopen("x").
 # Build tools stay in this stage; production only receives the .debs.
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS upstream-c-libs
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS upstream-c-libs
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
@@ -111,7 +111,7 @@ COPY docker/upstream-c-libs/build.sh /tmp/build-upstream-c-libs.sh
 RUN bash /tmp/build-upstream-c-libs.sh
 
 # --- Production stage (clean, no gcc) ---
-FROM python:3.15.2-slim-trixie@sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928 AS production
+FROM python:3.15.2-slim-trixie@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS production
 
 WORKDIR /app
 
@@ -311,6 +311,90 @@ RUN set -eu; \
     fixed_version="10.46-1~deb13u2"; \
     for package in \
         libpcre2-8-0; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (glibc CVE-2026-136270, HIGH): trixie-security ships
+# libc6/libc-bin 2.41-12+deb13u6; the pinned slim-trixie base still carries
+# 2.41-12+deb13u5. Trivy reports Status=fixed, and the image policy refuses
+# any finding that already has a FixedVersion. --only-upgrade stays on the
+# packages the base already installed. REMOVE this block when the base
+# digest carries libc6 >= 2.41-12+deb13u6.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    libc-bin \
+    libc6; \
+    fixed_version="2.41-12+deb13u6"; \
+    for package in \
+        libc-bin \
+        libc6; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (zstd CVE-2026-124851, HIGH): trixie-security ships
+# libzstd1 1.5.7+dfsg-1+deb13u1; the pinned base still carries 1.5.7+dfsg-1.
+# Trivy reports Status=fixed. REMOVE this block when the base digest carries
+# libzstd1 >= 1.5.7+dfsg-1+deb13u1.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    libzstd1; \
+    fixed_version="1.5.7+dfsg-1+deb13u1"; \
+    for package in \
+        libzstd1; \
+    do \
+        package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
+        package_state="${package_record%%|*}"; \
+        installed_version="${package_record#*|}"; \
+        if [ "$package_state" != "installed" ]; then \
+            echo "security upgrade did not install $package" >&2; \
+            exit 1; \
+        fi; \
+        if ! dpkg --compare-versions "$installed_version" ge "$fixed_version"; then \
+            echo "$package remains below $fixed_version: $installed_version" >&2; \
+            exit 1; \
+        fi; \
+    done; \
+    rm -rf /var/lib/apt/lists/*
+
+# Security hotfix (shadow CVE-2026-150246, HIGH): trixie-security ships
+# passwd/login.defs 1:4.17.5-0+deb13u1; the pinned base still carries
+# 1:4.17.4-2. Trivy reports Status=fixed. REMOVE this block when the base
+# digest carries passwd >= 1:4.17.5-0+deb13u1.
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends --only-upgrade \
+    login.defs \
+    passwd; \
+    fixed_version="1:4.17.5-0+deb13u1"; \
+    for package in \
+        login.defs \
+        passwd; \
     do \
         package_record="$(dpkg-query --show --showformat='${db:Status-Status}|${Version}' "$package")"; \
         package_state="${package_record%%|*}"; \
