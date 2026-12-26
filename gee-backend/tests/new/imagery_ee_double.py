@@ -162,6 +162,7 @@ class FakeExplorer:
         self.landsat_calls: List[dict] = []
         self.sentinel2_calls: List[dict] = []
         self.sentinel1_calls: List[dict] = []
+        self.nisar_calls: List[dict] = []
         self.cloudscore_calls = 0
         self._cloudscore = cloudscore
         if vis_presets is not None:
@@ -200,6 +201,10 @@ class FakeExplorer:
     def _sentinel1_collection(self, start_date, end_date):
         self.sentinel1_calls.append({"start_date": start_date, "end_date": end_date})
         return self._ee.ImageCollection("COPERNICUS/S1_GRD")
+
+    def _nisar_sme2_collection(self, start_date, end_date):
+        self.nisar_calls.append({"start_date": start_date, "end_date": end_date})
+        return self._ee.ImageCollection("NASA/NISAR/L3_SME2")
 
     def _mask_s2_cloudscore(self, collection):
         self.cloudscore_calls += 1

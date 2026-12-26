@@ -136,6 +136,18 @@ def test_sentinel1_routes_to_the_sar_builder(explorer, monkeypatch, mode: str) -
     assert "use_median" not in spy.kwargs
 
 
+@pytest.mark.parametrize("sensor", ["nisar", "nisar_sme2"])
+def test_nisar_routes_to_the_sme2_builder(explorer, monkeypatch, sensor: str) -> None:
+    spy = _Spy()
+    monkeypatch.setattr("app.domains.geo.gee_service.build_nisar_sme2_payload", spy)
+
+    explorer.get_image(sensor, TARGET, days_buffer=12, visualization="soil_moisture")
+
+    assert spy.kwargs["days_buffer"] == 12
+    assert spy.kwargs["visualization"] == "soil_moisture"
+    assert "use_median" not in spy.kwargs
+
+
 # ── landsat: composite mode must reach use_median=True ─────────────────────
 
 

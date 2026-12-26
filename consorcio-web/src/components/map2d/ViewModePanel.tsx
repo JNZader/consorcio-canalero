@@ -2,6 +2,7 @@ import { Center, Paper, SegmentedControl, Stack, Text, Tooltip } from '@mantine/
 import { memo, type ReactNode, useMemo } from 'react';
 import { mapOnImageryStyle } from '../../lib/mapColorTokens';
 import { IconGitCompare, IconLayers, IconPhoto } from '../ui/icons';
+import { isNisarSme2Sensor, NisarSme2Legend } from './NisarSme2Legend';
 
 export const MAP_VIEW_MODE = {
   BASE: 'base',
@@ -108,6 +109,9 @@ export const ViewModePanel = memo(function ViewModePanel({
         onChange={(value) => onViewModeChange(value as ViewMode)}
         data={options}
       />
+      {isNisarSme2Sensor(singleImageInfo?.sensor) && viewMode === MAP_VIEW_MODE.SINGLE && (
+        <NisarSme2Legend compact />
+      )}
     </Stack>
   );
 

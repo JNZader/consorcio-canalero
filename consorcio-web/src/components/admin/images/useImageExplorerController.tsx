@@ -14,6 +14,7 @@ import type {
 import {
   buildVisualizationOptions,
   createSelectedImageFromResult,
+  explorerDaysBuffer,
   explorerSceneVisualization,
   type ImageResultLike,
   type ImageSceneLike,
@@ -136,7 +137,7 @@ async function fetchShortlistResult(
   const isL7 = nextSensor === 'landsat7';
   const params = new URLSearchParams({
     target_date: row.scene_date,
-    days_buffer: isL7 ? '20' : '1',
+    days_buffer: explorerDaysBuffer(nextSensor, isL7 ? 'composite' : 'scene'),
     visualization: nextVis,
     mode: isL7 ? 'composite' : 'scene',
   });
@@ -220,7 +221,7 @@ export function useImageExplorerController() {
         const isLandsat7Composite = sensor === 'landsat7' && compositionMode === 'composite';
         const params = new URLSearchParams({
           target_date: dateStr,
-          days_buffer: isLandsat7Composite ? '20' : '1',
+          days_buffer: explorerDaysBuffer(sensor, isLandsat7Composite ? 'composite' : 'scene'),
           visualization,
           mode: isLandsat7Composite ? 'composite' : 'scene',
         });

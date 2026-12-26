@@ -1,6 +1,7 @@
 import { Badge, Button, Card, Group, Paper, SimpleGrid, Text, Title, Tooltip } from '@mantine/core';
 import type { ImageComparison } from '../../../hooks/useImageComparison';
 import type { SelectedImage } from '../../../hooks/useSelectedImage';
+import { NisarSme2Legend } from '../../map2d/NisarSme2Legend';
 
 import {
   IconCalendar,
@@ -93,6 +94,7 @@ export function ImageExplorerInfoPanels(props: ImageExplorerInfoPanelsProps) {
                   {result.notes}
                 </Text>
               )}
+              {sensor === 'nisar' && <NisarSme2Legend compact />}
             </Group>
             <Group gap="sm" wrap="wrap">
               <Button
@@ -257,7 +259,12 @@ export function ImageExplorerInfoPanels(props: ImageExplorerInfoPanelsProps) {
           <Text size="sm" fw={500}>
             Visualizaciones:
           </Text>
-          {isOpticalSensor(sensor) ? (
+          {sensor === 'nisar' ? (
+            <Text size="sm" c="dimmed">
+              Provisional / Experimental: humedad volumétrica 0–5 cm (m³/m³), 200 m. NASA SME2 L3
+              V1. Marrón = seco, azul = húmedo (0,0–0,5).
+            </Text>
+          ) : isOpticalSensor(sensor) ? (
             <Text size="sm" c="dimmed">
               RGB = Color natural | Falso color = vegetacion en rojo | NDWI/MNDWI = Agua |
               Inundación = NDWI &gt; 0

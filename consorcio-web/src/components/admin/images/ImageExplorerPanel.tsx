@@ -91,7 +91,13 @@ export default function ImageExplorerPanel() {
               onChange={(v) => {
                 const nextSensor = v as ImageSensor;
                 controller.setSensor(nextSensor);
-                controller.setVisualization(isOpticalSensor(nextSensor) ? 'falso_color' : 'vv');
+                controller.setVisualization(
+                  nextSensor === 'nisar'
+                    ? 'soil_moisture'
+                    : isOpticalSensor(nextSensor)
+                      ? 'falso_color'
+                      : 'vv'
+                );
                 controller.setCompositionMode(nextSensor === 'landsat7' ? 'composite' : 'scene');
                 controller.setSelectedDay(null);
                 controller.setResult(null);
@@ -99,6 +105,7 @@ export default function ImageExplorerPanel() {
               data={[
                 { value: 'sentinel2', label: 'Sentinel-2 (óptico)' },
                 { value: 'sentinel1', label: 'Sentinel-1 (SAR)' },
+                { value: 'nisar', label: 'NISAR humedad (Provisional / Experimental)' },
                 { value: 'landsat9', label: 'Landsat 9' },
                 { value: 'landsat8', label: 'Landsat 8' },
                 { value: 'landsat7', label: 'Landsat 7' },
@@ -160,9 +167,11 @@ export default function ImageExplorerPanel() {
               <Group gap="xs" mt="auto">
                 <IconCalendar size={16} />
                 <Text size="xs" c="dimmed">
-                  {controller.sensor === 'sentinel1'
-                    ? 'SAR funciona con nubes'
-                    : 'Óptico: seleccioná un día con baja nubosidad'}
+                  {controller.sensor === 'nisar'
+                    ? 'NISAR SME2 Provisional / Experimental · 200 m · revisita ~12 días'
+                    : controller.sensor === 'sentinel1'
+                      ? 'SAR funciona con nubes'
+                      : 'Óptico: seleccioná un día con baja nubosidad'}
                 </Text>
               </Group>
             </Group>

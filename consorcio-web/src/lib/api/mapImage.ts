@@ -118,6 +118,7 @@ export const mapImageApi = {
     const sensorEndpointByLabel: Record<string, string> = {
       'Sentinel-1': 'sentinel1',
       'Sentinel-2': 'sentinel2',
+      'NISAR SME2': 'nisar',
       'Landsat 9': 'landsat9',
       'Landsat 8': 'landsat8',
       'Landsat 7': 'landsat7',
@@ -131,7 +132,7 @@ export const mapImageApi = {
       visualization: params.visualization,
     });
 
-    if (params.sensor !== 'Sentinel-1') {
+    if (params.sensor !== 'Sentinel-1' && params.sensor !== 'NISAR SME2') {
       queryParams.append('max_cloud', String(params.max_cloud ?? 80));
     }
     if (params.mode) {

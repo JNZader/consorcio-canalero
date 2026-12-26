@@ -16,6 +16,8 @@ from app.domains.geo.gee_service_imagery_support import (
     build_landsat_collection,
     build_landsat_payload,
     build_landsat_scenes_payload,
+    build_nisar_sme2_collection,
+    build_nisar_sme2_payload,
     build_sentinel1_collection,
     build_sentinel1_payload,
     build_sentinel2_collection,
@@ -155,6 +157,106 @@ def test_sentinel1_collection_filters_iw_mode_and_vv_polarisation() -> None:
         "transmitterReceiverPolarisation",
         "VV",
     )
+
+
+def test_sentinel_collections_do_not_filter_by_spacecraft() -> None:
+    """S1D / S2C must stay inside the harmonized collections.
+
+    A SPACECRAFT_NAME or platform_number filter would silently drop later
+    platforms. The live queries only constrain bounds, dates, clouds, IW and VV.
+    """
+    fake_s1 = FakeEE()
+    build_sentinel1_collection(
+        fake_s1, fake_s1.FeatureCollection("zona"), date(2026, 1, 1), date(2026, 1, 10)
+    )
+    fake_s2 = FakeEE()
+    build_sentinel2_collection(
+        fake_s2,
+        fake_s2.FeatureCollection("zona"),
+        date(2026, 1, 1),
+        date(2026, 1, 10),
+        40,
+        use_toa=False,
+    )
+
+    forbidden = {
+        "SPACECRAFT_NAME",
+        "spacecraft_name",
+        "platform_number",
+        "PLATFORM_NUMBER",
+        "SATELLITE",
+    }
+    for fake in (fake_s1, fake_s2):
+        for call in fake.calls:
+            for arg in call.args:
+                assert arg not in forbidden
+            assert "S1A" not in call.args
+            assert "S1B" not in call.args
+            assert "S2A" not in call.args
+            assert "S2B" not in call.args
+            assert "S2C" not in call.args
+
+
+def test_nisar_sme2_collection_uses_the_nasa_asset_without_spacecraft_filters() -> None:
+    fake = FakeEE()
+
+    build_nisar_sme2_collection(
+        fake, fake.FeatureCollection("zona"), date(2026, 6, 1), date(2026, 6, 20)
+    )
+
+    assert fake.one_call_to("ImageCollection").args == ("NASA/NISAR/L3_SME2",)
+    assert fake.one_call_to("filterDate").args == ("2026-06-01", "2026-06-20")
+    assert not fake.called("Filter.eq")
+
+
+def test_nisar_sme2_payload_window_includes_the_buffer_edge_day() -> None:
+    fake = FakeEE({"size.getInfo": 0})
+    explorer = FakeExplorer(fake)
+
+    build_nisar_sme2_payload(
+        explorer, target_date=TARGET, days_buffer=12, visualization="soil_moisture"
+    )
+
+    window = explorer.nisar_calls[0]
+    assert window["start_date"] == TARGET - timedelta(days=12)
+    assert window["end_date"] == TARGET + timedelta(days=13)
+
+
+def test_nisar_sme2_empty_window_returns_a_revisit_suggestion() -> None:
+    fake = FakeEE({"size.getInfo": 0})
+    explorer = FakeExplorer(fake)
+
+    payload = build_nisar_sme2_payload(
+        explorer, target_date=TARGET, days_buffer=12, visualization="soil_moisture"
+    )
+
+    assert "NISAR SME2" in payload["error"]
+    assert "12 días" in payload["sugerencia"]
+    assert payload["days_buffer"] == 12
+
+
+def test_nisar_sme2_payload_visualizes_soil_moisture_dry_to_wet() -> None:
+    fake = FakeEE({"size.getInfo": 2, "getMapId": map_id()})
+    explorer = FakeExplorer(fake, dates=["2026-06-04"])
+
+    payload = build_nisar_sme2_payload(
+        explorer,
+        target_date=date(2026, 6, 5),
+        days_buffer=12,
+        visualization="soil_moisture",
+    )
+
+    assert fake.one_call_to("select").args == ("soilMoisture",)
+    vis_params = fake.one_call_to("getMapId").args[0]
+    assert vis_params["min"] == 0.0
+    assert vis_params["max"] == 0.5
+    assert vis_params["bands"] == ["soilMoisture"]
+    assert payload["sensor"] == "NISAR SME2"
+    assert payload["collection"] == "NASA/NISAR/L3_SME2"
+    assert payload["product_status"] == "provisional"
+    assert payload["resolution_m"] == 200
+    assert "Provisional / Experimental" in payload["visualization_description"]
+    assert payload["max_cloud"] is None
 
 
 # ── stretch policy: percentile stretch ONLY on single-date scenes ──────────
@@ -593,6 +695,21 @@ def test_available_dates_routes_sentinel1() -> None:
     assert len(explorer.sentinel1_calls) == 1
     assert not explorer.sentinel2_calls
     assert not explorer.landsat_calls
+
+
+def test_available_dates_routes_nisar() -> None:
+    fake = FakeEE()
+    explorer = FakeExplorer(fake, dates=["2026-06-04"])
+
+    payload = build_available_dates_payload(
+        explorer, year=2026, month=6, sensor="nisar", max_cloud=60
+    )
+
+    assert len(explorer.nisar_calls) == 1
+    assert payload["sensor"] == "nisar"
+    assert payload["dates"] == ["2026-06-04"]
+    assert not explorer.sentinel1_calls
+    assert not explorer.sentinel2_calls
 
 
 def test_available_dates_window_covers_the_whole_month_end_exclusive() -> None:

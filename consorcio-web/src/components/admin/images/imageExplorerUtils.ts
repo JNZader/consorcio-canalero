@@ -20,6 +20,7 @@ export const DAY_NAMES = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sa', 'Do'] as const;
 export type ImageSensor =
   | 'sentinel2'
   | 'sentinel1'
+  | 'nisar'
   | 'landsat9'
   | 'landsat8'
   | 'landsat7'
@@ -28,11 +29,15 @@ export type ImageSensor =
 const IMAGE_SENSORS: ReadonlySet<string> = new Set([
   'sentinel2',
   'sentinel1',
+  'nisar',
   'landsat9',
   'landsat8',
   'landsat7',
   'landsat5',
 ]);
+
+/** NISAR SME2 revisits ~twice per 12-day cycle; a 1-day buffer is usually empty. */
+export const NISAR_DEFAULT_DAYS_BUFFER = 12;
 
 export function isImageSensor(value: string): value is ImageSensor {
   return IMAGE_SENSORS.has(value);
@@ -42,6 +47,7 @@ export function sensorLabel(sensor: ImageSensor): SatelliteSensorLabel {
   const labels: Record<ImageSensor, SatelliteSensorLabel> = {
     sentinel2: 'Sentinel-2',
     sentinel1: 'Sentinel-1',
+    nisar: 'NISAR SME2',
     landsat9: 'Landsat 9',
     landsat8: 'Landsat 8',
     landsat7: 'Landsat 7',
@@ -51,12 +57,22 @@ export function sensorLabel(sensor: ImageSensor): SatelliteSensorLabel {
 }
 
 export function isOpticalSensor(sensor: ImageSensor): boolean {
-  return sensor !== 'sentinel1';
+  return sensor !== 'sentinel1' && sensor !== 'nisar';
+}
+
+export function explorerDaysBuffer(
+  sensor: ImageSensor,
+  compositionMode: 'scene' | 'composite' = 'scene'
+): string {
+  if (sensor === 'landsat7' && compositionMode === 'composite') return '20';
+  if (sensor === 'nisar') return String(NISAR_DEFAULT_DAYS_BUFFER);
+  return '1';
 }
 
 /** QGIS-style NIR-R-G. Stored shortlist `rgb` is the old default — ignore it. */
 export function explorerSceneVisualization(sensor: string, visualization?: string | null): string {
   if (sensor === 'sentinel1') return visualization || 'vv_flood';
+  if (sensor === 'nisar') return 'soil_moisture';
   if (!visualization || visualization === 'rgb') return 'falso_color';
   return visualization;
 }
@@ -116,6 +132,14 @@ export function buildVisualizationOptions(
   sensor: ImageSensor,
   visualizations: VisualizationOption[] | null | undefined
 ) {
+  if (sensor === 'nisar') {
+    return [
+      {
+        value: 'soil_moisture',
+        label: 'Humedad del suelo (Provisional / Experimental)',
+      },
+    ];
+  }
   if (isOpticalSensor(sensor)) {
     const safeVisualizations = Array.isArray(visualizations) ? visualizations : [];
     return safeVisualizations.map((v, index) => ({
