@@ -88,14 +88,14 @@ RUN npm prune --production
 # ----------------------------------------------
 # Stage 4: Runtime - Nginx production server
 # ----------------------------------------------
-FROM nginx:1.30.7-alpine3.24@sha256:4d1d4ce08432dc7dfe4af762cb224ce6b5273ae878f41e020ea2425d02ea91a4 AS runtime
+FROM nginx:1.30.8-alpine3.24@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3 AS runtime
 
 # Labels
 LABEL org.opencontainers.image.title="Consorcio Web Frontend" \
       org.opencontainers.image.description="React + Vite frontend for Consorcio Canalero" \
       org.opencontainers.image.vendor="Consorcio Canalero"
 
-# nginx:1.30.7-alpine3.24 (amd64 digest pinned). The nginx binary comes from
+# nginx:1.30.8-alpine3.24 (amd64 digest pinned). The nginx binary comes from
 # nginx.org's Alpine repo, not from Alpine's own nginx package. 1.30.6 closed
 # CVE-2026-15176/93479/97205 (1.30.5-r1 → 1.30.6-r0); 1.30.7, published
 # 2026-11-19, closes the resolver use-after-free CVE-2026-123634 plus

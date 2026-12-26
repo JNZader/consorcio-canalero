@@ -25,10 +25,10 @@
  * builds.
  *
  * TypeScript 7 (el `tsc` del build) es el port nativo y no exporta
- * `parseConfigFileTextToJson` ni `resolveProjectReferencePath`. Stryker 10
- * las usa para reescribir el tsconfig del sandbox. El parche de postinstall
- * apunta ese import a `typescript-for-stryker` (compilador JS 6.0.3). El
- * sandbox, la concurrencia y el piso global de 75 no cambian.
+ * `parseConfigFileTextToJson` ni `resolveProjectReferencePath`. Stryker
+ * 10.2.0 reescribe el tsconfig del sandbox con jsonc-parser, así que el
+ * parche de `@stryker-mutator/core` ya no hace falta. El de vitest-runner
+ * se mantiene. El sandbox, la concurrencia y el piso global de 75 no cambian.
  *
  * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
  */

@@ -232,7 +232,7 @@ ROLE_BINDINGS = {
         "dockerfile": "gee-backend/Dockerfile",
         "base_image": (
             "python:3.15.2-slim-trixie@"
-            "sha256:65a65fc7b30b06cb6df4930fd4650697cb23f4c2698ab81fc87e4b031bc36928"
+            "sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e"
         ),
         "allowed_repositories": [
             "local/consorcio-backend",
@@ -242,8 +242,8 @@ ROLE_BINDINGS = {
     "geo-worker": {
         "dockerfile": "gee-backend/Dockerfile.geo",
         "base_image": (
-            "ghcr.io/osgeo/gdal:ubuntu-small-3.13.3@"
-            "sha256:64250faf833c06d4b21afce4c27190039ba7ab58d70f0eebc87cf77d929c0b40"
+            "ghcr.io/osgeo/gdal:ubuntu-small-3.13.4@"
+            "sha256:8e046b5a136714258d371e3b6b56a231832654ed05bf101a116d92db1effa1bf"
         ),
         "allowed_repositories": [
             "local/consorcio-geo-worker",

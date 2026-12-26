@@ -68,7 +68,7 @@ geoalchemy2>=0.17.0
 # numpy 2.5, rasterio 1.5 and pyproj 3.8 require Python >=3.12. CI and the
 # backend image are 3.14; the lock is resolved at that version.
 geojson>=3.2.0
-geopandas>=1.0.0
+geopandas>=1.2.0
 shapely>=2.0.0
 rasterstats>=0.20.0
 numpy>=2.5.0
@@ -93,6 +93,8 @@ xlrd>=2.0.2
 # for denuncia-photo validation + EXIF GPS strip — declare explicitly.
 # 13.0.0 is the pip-audit fix for 12.3.0. Image.open, Image.new, and
 # fromarray on uint8 RGB/RGBA stay valid. Saving mode I as PNG does not.
+# CVE-2026-137940 (ImageMath INT32_MIN / -1) is fixed in 13.1.0, scheduled
+# 2027-01-02; PyPI still ships 13.0.0 as of 2026-12-26.
 Pillow>=13.0.0
 
 # Async SMTP — used only when SMTP_HOST is set (see app/shared/email.py).

@@ -2,7 +2,7 @@
 # GDAL/OGR bindings come from the base image
 #
 # DELIBERATELY NOT LOCKED (unlike requirements.txt → requirements.lock).
-# The geo-worker image is built on ghcr.io/osgeo/gdal:ubuntu-small-3.13.3,
+# The geo-worker image is built on ghcr.io/osgeo/gdal:ubuntu-small-3.13.4,
 # which ships its own system GDAL bindings and numpy compiled against them,
 # on Ubuntu 24.04's Python 3.12, while the backend image and CI are Python 3.14.
 # The hashed lock is resolved for 3.14 with --universal so cp312 wheels of
