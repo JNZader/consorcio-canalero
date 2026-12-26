@@ -471,6 +471,7 @@ def test_frontend_runtime_is_pinned_standalone_and_non_root() -> None:
         "apk upgrade --no-cache libcrypto3 libssl3 libexpat libuuid pcre2 tiff libx11 brotli-libs"
         in runtime
     )
+    assert "busybox busybox-binsh ssl_client" in runtime
     assert "apk --no-network del curl" in runtime
     assert "CMD curl" not in runtime
     assert "location /api/" not in runtime
